@@ -9,12 +9,11 @@ setopt share_history
 autoload -Uz compinit && compinit
 
 alias ls='eza -alg --color=always --group-directories-first'
-alias ll='eza -lg --color=always --group-directories-first'
-alias vim='nvim'
 alias ..='cd ..'
+alias n='ned'
 alias e='emacsclient -n'
 alias tx='tmux new -As dev'
-
+alias vi='nvim'
 if ! command -v hx >/dev/null 2>&1 && command -v helix >/dev/null 2>&1; then
     alias hx='helix'
 fi

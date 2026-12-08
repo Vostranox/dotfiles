@@ -5,10 +5,12 @@ if [[ -f "$HOME/.cargo/env" ]]; then
     source "$HOME/.cargo/env"
 fi
 
-if [[ ! -d "$HOME/.emacs.d" ]]; then
-    git clone https://github.com/Vostranox/adhoc-emacs.git "$HOME/.emacs.d"
+emacs_dir="$HOME/.emacs.d"
+
+if [[ ! -e "$emacs_dir/.git" ]]; then
+    git clone https://github.com/Vostranox/adhoc-emacs.git "$emacs_dir"
 else
-    git -C "$HOME/.emacs.d" pull --ff-only
+    git -C "$emacs_dir" pull --ff-only
 fi
 
-"$HOME/.emacs.d/install.sh"
+"$emacs_dir/install.sh"

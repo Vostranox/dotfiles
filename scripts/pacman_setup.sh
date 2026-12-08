@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+pacman_conf=/etc/pacman.conf
+
 sudo sed -i \
     -e 's/^#\?ParallelDownloads = .*/ParallelDownloads = 10/' \
     -e 's/^#Color/Color/' \
     -e 's/^#VerbosePkgLists/VerbosePkgLists/' \
     -e 's/^#DisableDownloadTimeout/DisableDownloadTimeout/' \
-    /etc/pacman.conf
+    "$pacman_conf"
 
-if grep -q "#ILoveCandy" /etc/pacman.conf; then
-    sudo sed -i 's/^#ILoveCandy/ILoveCandy/' /etc/pacman.conf
-elif ! grep -q "^ILoveCandy" /etc/pacman.conf; then
-    sudo sed -i '/^Color/a ILoveCandy' /etc/pacman.conf
+if grep -q "#ILoveCandy" "$pacman_conf"; then
+    sudo sed -i 's/^#ILoveCandy/ILoveCandy/' "$pacman_conf"
+elif ! grep -q "^ILoveCandy" "$pacman_conf"; then
+    sudo sed -i '/^Color/a ILoveCandy' "$pacman_conf"
 fi
 
 sudo pacman -Sy --noconfirm archlinux-keyring

@@ -2,9 +2,10 @@
 set -euo pipefail
 
 TMUX_DIR="$HOME/.config/tmux"
+tpm_dir="$TMUX_DIR/plugins/tpm"
 
-if [[ ! -d "$TMUX_DIR/plugins/tpm" ]]; then
-    git clone https://github.com/tmux-plugins/tpm "$TMUX_DIR/plugins/tpm"
+if [[ ! -e "$tpm_dir/.git" ]]; then
+    git clone https://github.com/tmux-plugins/tpm "$tpm_dir"
 fi
 
 if ! tmux has-session -t dev 2>/dev/null; then
@@ -13,5 +14,5 @@ fi
 
 tmux source-file "$TMUX_DIR/tmux.conf"
 tmux set-environment -g TMUX_PLUGIN_MANAGER_PATH "$TMUX_DIR/plugins/"
-"$TMUX_DIR/plugins/tpm/bin/install_plugins"
+"$tpm_dir/bin/install_plugins"
 tmux source-file "$TMUX_DIR/tmux.conf"

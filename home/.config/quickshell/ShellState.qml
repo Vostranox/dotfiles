@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Bluetooth
 import Quickshell.Hyprland
 
 Singleton {
@@ -74,6 +75,31 @@ Singleton {
     }
     function open(name, screen) { root.show(name, screen); }
     function close()            { root.panel = ""; }
+
+    function toggleBluetoothDevice(device: BluetoothDevice): void {
+        if (!device || device.pairing) return;
+        if (device.state === BluetoothDeviceState.Connected) {
+            device.disconnect();
+            return;
+        }
+        if (device.state !== BluetoothDeviceState.Disconnected) return;
+        if (device.paired) {
+            device.connect();
+            return;
+        }
+
+        // Watch only this request, even if its panel row disappears.
+        function finishPairing() {
+            if (device.pairing) return;
+            device.pairingChanged.disconnect(finishPairing);
+            if (!device.paired) return;
+
+            device.trusted = true;
+            if (device.state === BluetoothDeviceState.Disconnected) device.connect();
+        }
+        device.pairingChanged.connect(finishPairing);
+        device.pair();
+    }
 
     readonly property var overviewApps: {
         const out = root.liveToplevels();

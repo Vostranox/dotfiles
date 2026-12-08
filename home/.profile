@@ -12,8 +12,10 @@ path_prepend "$HOME/.cargo/bin"
 export PATH
 unset -f path_prepend
 
-export EDITOR="emacsclient"
-export VISUAL="emacsclient"
+export EDITOR="ned --wait"
+export VISUAL="$EDITOR"
+export GIT_EDITOR="$EDITOR"
+
 export TERMINAL="ghostty"
 
 export FZF_CTRL_T_COMMAND="$HOME/.cargo/bin/fd --sort-by-depth --full-path --hidden --no-ignore --color=never --exclude .git"

@@ -2,8 +2,9 @@
 set -euo pipefail
 
 if ! command -v paru &> /dev/null; then
-    [[ -d "$HOME/opt/paru/.git" ]] || git clone https://aur.archlinux.org/paru.git "$HOME/opt/paru"
-    pushd "$HOME/opt/paru" >/dev/null
+    paru_dir="$HOME/opt/paru"
+    [[ -e "$paru_dir/.git" ]] || git clone https://aur.archlinux.org/paru.git "$paru_dir"
+    pushd "$paru_dir" >/dev/null
     makepkg -si --noconfirm
     popd >/dev/null
 fi

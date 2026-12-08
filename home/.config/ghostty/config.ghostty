@@ -1,5 +1,4 @@
 window-decoration      = none
-window-padding-y       = 10
 window-padding-balance = true
 window-padding-color   = extend
 

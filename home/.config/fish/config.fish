@@ -1,8 +1,9 @@
 fish_add_path ~/.cargo/bin ~/.local/bin ~/bin
 
-if command -q emacsclient
-    set -gx EDITOR emacsclient
-    set -gx VISUAL emacsclient
+if command -q ned
+   set -gx EDITOR 'ned --wait'
+   set -gx VISUAL "$EDITOR"
+   set -gx GIT_EDITOR "$EDITOR"
 end
 if command -q ghostty
     set -gx TERMINAL ghostty
@@ -30,17 +31,15 @@ if status is-interactive
 
     if command -q eza
         alias ls 'eza -alg --color=always --group-directories-first'
-        alias ll 'eza -lg --color=always --group-directories-first'
-    else
-        alias ll 'ls -l'
     end
+    abbr -a .. 'cd ..'
+    command -q ned; and alias n 'ned'
     command -q emacsclient; and alias e 'emacsclient -n'
+    command -q tmux; and abbr -a tx 'tmux new -As dev'
+    command -q nvim; and abbr -a vi nvim
     if not type -q hx; and command -q helix
         alias hx helix
     end
-    command -q nvim; and abbr -a vim nvim
-    command -q tmux; and abbr -a tx 'tmux new -As dev'
-    abbr -a .. 'cd ..'
 
     type -q starship; and starship init fish | source
     type -q zoxide; and zoxide init --cmd cd fish | source

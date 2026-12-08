@@ -261,17 +261,16 @@ PanelWindow {
                 model: (win.page === "bluetooth" && Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled)
                      ? Bluetooth.devices : null
                 delegate: Row {
-                    required property var modelData
-                    label: "   " + (modelData.name || modelData.deviceName || modelData.address)
-                    detail: modelData.connected ? "connected"
-                          : modelData.pairing   ? "pairing…"
-                          : modelData.paired    ? "paired" : "available"
-                    highlight: modelData.connected
-                    onClicked: {
-                        if (modelData.connected) modelData.disconnect();
-                        else if (modelData.paired) modelData.connect();
-                        else modelData.pair();
-                    }
+                    required property BluetoothDevice modelData
+                    label: modelData ? "   " + (modelData.name || modelData.deviceName || modelData.address) : ""
+                    detail: !modelData ? ""
+                          : modelData.pairing ? "pairing…"
+                          : modelData.state === BluetoothDeviceState.Connecting ? "connecting…"
+                          : modelData.state === BluetoothDeviceState.Disconnecting ? "disconnecting…"
+                          : modelData.connected ? "connected"
+                          : modelData.paired ? "paired" : "available"
+                    highlight: modelData?.connected ?? false
+                    onClicked: ShellState.toggleBluetoothDevice(modelData)
                 }
             }
             Text {
