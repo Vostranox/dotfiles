@@ -10,7 +10,6 @@ PanelWindow {
     id: win
     required property var modelData
     screen: modelData
-    visible: ShellState.panelOn("notifications", modelData)
 
     anchors { top: true; left: true; right: true; bottom: true }
     color: "transparent"
@@ -21,8 +20,7 @@ PanelWindow {
 
     KeyNav { id: nav; container: col }
 
-    onVisibleChanged: {
-        if (!visible) return;
+    Component.onCompleted: {
         keys.forceActiveFocus();
         Notifications.markRead();
         nav.reset();

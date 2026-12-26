@@ -32,7 +32,7 @@ ShellRoot {
     }
 
     Variants {
-        model: Quickshell.screens
+        model: ShellState.screensFor("screenshot")
         delegate: Screenshot {}
     }
 
@@ -47,7 +47,7 @@ ShellRoot {
     }
 
     Variants {
-        model: Quickshell.screens
+        model: ShellState.screensFor("notifications")
         delegate: NotificationCenter {}
     }
 
@@ -139,9 +139,7 @@ ShellRoot {
         function overviewStep(d: int): void { ShellState.stepOverview(d); }
         function overviewActivate(): void { ShellState.activateOverview(); }
 
-        function overview(): void {
-            if (ShellState.panel === "overview") ShellState.close(); else ShellState.overviewOpen();
-        }
+        function overview(): void { ShellState.toggleOverview(); }
 
         function switchOpen(): void { ShellState.switchOpen(); }
         function switchNext(): void { ShellState.switchStep(1); }

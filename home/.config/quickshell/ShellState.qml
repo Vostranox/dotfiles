@@ -45,11 +45,44 @@ Singleton {
     function syncShellGaps() { Hyprland.dispatch("shellGaps(" + root.barVisible + ", " + !root.dockAutoHide + ")"); }
     onBarVisibleChanged: root.syncShellGaps()
     onDockAutoHideChanged: root.syncShellGaps()
-    Component.onCompleted: root.syncShellGaps()
+
+    // Hyprland expects RRGGBBAA, while QML serializes translucent colors as AARRGGBB.
+    function hyprColor(c) {
+        const hex = [c.r, c.g, c.b, c.a].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
+        return '"rgba(' + hex + ')"';
+    }
+    function syncDesktop() {
+        const colors = [Theme.accent, Theme.inactiveBorder, Theme.shadow].map(root.hyprColor);
+        Hyprland.dispatch("shellColors(" + colors.join(", ") + ")");
+        root.syncShellGaps();
+        root.syncOverviewGestures();
+    }
+    Component.onCompleted: root.syncDesktop()
 
     Connections {
         target: Hyprland
-        function onRawEvent(e) { if (e.name === "configreloaded") root.syncShellGaps(); }
+        function onRawEvent(e) {
+            if (e.name === "custom" && e.data === "qs-launcher") root.toggle("launcher");
+            if (e.name === "custom" && e.data === "qs-apps") root.toggle("apps");
+            if (e.name === "custom" && e.data === "qs-close") root.close();
+            if (e.name === "custom" && e.data === "qs-overview") root.toggleOverview();
+            if (e.name === "custom" && e.data === "qs-overview-down") {
+                if (root.inOverview) root.acceptOverviewDesktop();
+                else root.close();
+            }
+            if (e.name === "configreloaded") root.syncDesktop();
+            if (e.name === "closelayer" && root.pendingFocus?.layer === e.data) {
+                const request = root.pendingFocus;
+                root.pendingFocus = null;
+                if (request.desktop)
+                    Hyprland.dispatch("overviewFocus(" + request.desktop + ")");
+                else root.focusToplevel(request.window, request.keepCursor, request.layer === "qs-overview");
+            }
+            if (e.name === "custom" && root.inOverview && e.data.startsWith("overviewstep,")) {
+                const steps = Number(e.data.split(",")[1]);
+                if (Number.isInteger(steps) && steps !== 0) root.stepOverview(steps);
+            }
+        }
     }
 
     property string panel: ""
@@ -59,7 +92,12 @@ Singleton {
     property string panelScreen: ""
     function onScreen(name, screen) { return name === "" || name === screen.name; }
     function panelOn(name, screen)  { return root.panel === name && root.onScreen(root.panelScreen, screen); }
+    function screensFor(name) {
+        if (root.panel !== name) return [];
+        return Quickshell.screens.filter(screen => root.onScreen(root.panelScreen, screen));
+    }
     function show(name, screen) {
+        root.pendingFocus = null;
         root.panelScreen = screen || (root.panel !== "" ? root.panelScreen : root.focusedScreen);
         root.panel = name;
     }
@@ -102,10 +140,12 @@ Singleton {
     }
 
     readonly property var overviewApps: {
+        if (!root.inOverview) return [];
         const out = root.liveToplevels();
         out.sort((a, b) => {
             const oa = a.lastIpcObject || {}, ob = b.lastIpcObject || {};
-            const wa = oa.workspace ? oa.workspace.id : 0, wb = ob.workspace ? ob.workspace.id : 0;
+            const wa = a.workspace?.id ?? oa.workspace?.id ?? 0;
+            const wb = b.workspace?.id ?? ob.workspace?.id ?? 0;
             if (wa !== wb) return wa - wb;
             const pa = oa.at || [0, 0], pb = ob.at || [0, 0];
             return pa[0] !== pb[0] ? pa[0] - pb[0] : pa[1] - pb[1];
@@ -116,15 +156,14 @@ Singleton {
     property string overviewMode: "focus"
 
     signal stepOverview(int d)
+    signal acceptOverviewDesktop()
     signal activateOverview()
     signal resumed()
 
-    property bool gesturesSwapped: false
-    onPanelChanged: {
-        const want = root.panel === "overview";
-        if (want === root.gesturesSwapped) return;
-        root.gesturesSwapped = want;
-        Hyprland.dispatch("overviewGestures(" + (want ? "true" : "false") + ")");
+    readonly property bool inOverview: root.panel === "overview"
+    onInOverviewChanged: root.syncOverviewGestures()
+    function syncOverviewGestures() {
+        Hyprland.dispatch("overviewGestures(" + root.inOverview + ")");
     }
 
     function overviewOpen(mode) {
@@ -133,21 +172,34 @@ Singleton {
         root.show("overview");
     }
 
+    function toggleOverview() {
+        if (root.inOverview) root.close();
+        else root.overviewOpen();
+    }
+
+    function overviewExit(desktop) {
+        if (root.overviewMode === "focus" && desktop > 0 && desktop !== Hyprland.focusedWorkspace?.id)
+            root.pendingFocus = { layer: "qs-overview", desktop };
+        root.close();
+    }
+
     function overviewPick(t) {
         const mode = root.overviewMode;
         root.overviewMode = "focus";
         if (mode === "shot")      Capture.window(t, false);
         else if (mode === "rec")  Capture.window(t, true);
-        else                      root.overviewFocus(t);
+        else                      root.focusAfterClose(t, false);
     }
 
-    function focusToplevel(t, keepCursor) {
+    function focusToplevel(t, keepCursor, fromOverview) {
         if (!t) return false;
         const o = t.lastIpcObject;
         if (!o || o.mapped !== true) return false;
         const steps = [];
-        if (o.workspace && o.workspace.id !== undefined)
-            steps.push("hl.dsp.focus({ workspace = " + o.workspace.id + " })");
+        const desktop = t.workspace?.id ?? o.workspace?.id;
+        if (desktop !== undefined && (!fromOverview || desktop !== Hyprland.focusedWorkspace?.id))
+            steps.push(fromOverview ? "overviewFocus(" + desktop + ")"
+                                    : "hl.dsp.focus({ workspace = " + desktop + " })");
         steps.push("hl.dsp.focus({ window = \"address:0x" + t.address + "\" })");
         if (!keepCursor) {
             for (const s of steps) Hyprland.dispatch(s);
@@ -159,9 +211,11 @@ Singleton {
         return true;
     }
 
-    function overviewFocus(t) {
-        root.panel = "";
-        root.focusToplevel(t);
+    // Hyprland rejects focus while the panel still owns exclusive keyboard input.
+    property var pendingFocus: null
+    function focusAfterClose(t, keepCursor) {
+        root.pendingFocus = { layer: "qs-" + root.panel, window: t, keepCursor };
+        root.close();
     }
 
     property bool   switcherOpen: false
@@ -184,16 +238,14 @@ Singleton {
         return out;
     }
 
+    // A new Wayland window can appear before Hyprland has its mapped state.
+    // Coalesce bursts of opens and only re-query if something is still missing.
     Timer {
         id: toplevelSettle
         interval: 400
-        repeat: true
-        triggeredOnStart: false
-        property int tries: 0
-        onRunningChanged: if (running) tries = 0
         onTriggered: {
-            Hyprland.refreshToplevels();
-            if (++tries >= 4) running = false;
+            if (Hyprland.toplevels.values.some(t => t && !t.lastIpcObject?.mapped))
+                Hyprland.refreshToplevels();
         }
     }
     property var mru: []
@@ -210,6 +262,10 @@ Singleton {
         model: Hyprland.toplevels
 
         onObjectAdded: toplevelSettle.restart()
+        onObjectRemoved: {
+            const live = new Set(Hyprland.toplevels.values.map(t => t?.address));
+            root.mru = root.mru.filter(address => live.has(address));
+        }
 
         delegate: Connections {
             required property var modelData

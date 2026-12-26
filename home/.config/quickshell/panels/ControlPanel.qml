@@ -65,7 +65,9 @@ PanelWindow {
         return n.description || n.nickname || n.name || "unknown";
     }
 
-    PwObjectTracker { objects: win.audioNodes(true).concat(win.audioNodes(false)) }
+    PwObjectTracker {
+        objects: win.visible && win.page === "audio" ? win.audioNodes(true).concat(win.audioNodes(false)) : []
+    }
 
     Process { id: audioProc }
     function setAudioDevice(node, sink) {
@@ -229,6 +231,8 @@ PanelWindow {
                             verticalAlignment: TextInput.AlignVCenter
                             echoMode: TextInput.Password
                             color: Theme.text
+                            selectionColor: Theme.accent
+                            selectedTextColor: Theme.bg
                             font.family: Theme.font; font.pixelSize: Theme.fontSize
                             onVisibleChanged: if (visible) { text = ""; forceActiveFocus(); }
                             Keys.onPressed: (e) => {

@@ -11,7 +11,6 @@ PanelWindow {
     id: win
     required property var modelData
     screen: modelData
-    visible: ShellState.panelOn("screenshot", modelData)
 
     anchors { top: true; left: true; right: true; bottom: true }
     color: "transparent"
@@ -60,8 +59,7 @@ PanelWindow {
 
 
 
-    onVisibleChanged: {
-        if (!visible) return;
+    Component.onCompleted: {
         keys.forceActiveFocus();
         nav.index = win.modeCount;
         nav.apply(nav.list());

@@ -10,6 +10,9 @@ PanelWindow {
     id: win
     required property var modelData
     screen: modelData
+    // Give the hidden GridView its real viewport before the first swipe.
+    implicitWidth: modelData.width
+    implicitHeight: modelData.height
     visible: ShellState.panelOn("apps", modelData)
 
     anchors { top: true; left: true; right: true; bottom: true }
@@ -23,38 +26,34 @@ PanelWindow {
     readonly property int cellW:    136
     readonly property int cellH:    128
 
-    property string query: ""
-    readonly property var entries: {
-        const m = {};
-        for (const e of DesktopEntries.applications.values) m[e.id] = e;
-        return m;
-    }
+    readonly property var entries: Apps.entries
+    // Sort and normalize on desktop entry changes, outside the gesture and typing paths.
+    readonly property var catalog: DesktopEntries.applications.values.filter(e => !e.noDisplay)
+        .map(e => ({
+            entry: e,
+            name: (e.name || "").toLowerCase(),
+            text: [e.name, e.genericName, ...Array.from(e.keywords || [])].join(" ").toLowerCase()
+        })).sort((a, b) => a.name.localeCompare(b.name))
     readonly property var apps: {
-        const q = win.query.trim().toLowerCase();
-        const name = e => (e.name || "").toLowerCase();
-        let l = DesktopEntries.applications.values.filter(e => !e.noDisplay);
-        if (q !== "")
-            l = l.filter(e => (name(e) + " " + (e.genericName || "") + " " + Array.from(e.keywords || []).join(" "))
-                              .toLowerCase().indexOf(q) >= 0);
-        l.sort((a, b) => {
-            if (q !== "") {
-                const sa = name(a).startsWith(q), sb = name(b).startsWith(q);
-                if (sa !== sb) return sa ? -1 : 1;
-            }
-            return name(a).localeCompare(name(b));
-        });
-        return l;
+        const q = search.text.trim().toLowerCase();
+        const first = [], rest = [];
+        for (const item of catalog) {
+            if (item.name.startsWith(q)) first.push(item.entry);
+            else if (item.text.includes(q)) rest.push(item.entry);
+        }
+        return first.concat(rest);
     }
     readonly property var barKeys: Apps.pinned.filter(id => !!win.entries[id])
 
     onVisibleChanged: {
-        if (!visible) return;
-        search.text = "";
+        if (visible) {
+            search.forceActiveFocus();
+            return;
+        }
+        search.clear();
         win.menuEntry = null;
         win.dragEntry = null;
-        grid.currentIndex = 0;
-        grid.positionViewAtBeginning();
-        search.forceActiveFocus();
+        Qt.callLater(grid.resetPosition);
     }
 
     function launch(e) {
@@ -67,9 +66,8 @@ PanelWindow {
         const ws = ShellState.liveToplevels().filter(t => { const e = Apps.entryFor(t); return e && e.id === id; });
         const recent = ShellState.mru.find(a => ws.some(w => w.address === a));
         const t = ws.find(w => w.address === recent) || ws[0];
-        ShellState.close();
-        if (t) ShellState.focusToplevel(t, true);
-        else Apps.launch(win.entries[id]);
+        if (t) ShellState.focusAfterClose(t, true);
+        else win.launch(win.entries[id]);
     }
 
     property var dragEntry: null
@@ -103,7 +101,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.9)
+        color: Theme.gridBackground
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -133,13 +131,12 @@ PanelWindow {
             verticalAlignment: TextInput.AlignVCenter
             focus: true
             color: Theme.text
+            selectionColor: Theme.accent
+            selectedTextColor: Theme.bg
             font.family: Theme.font
             font.pixelSize: Theme.fontSize + 1
-            onTextChanged: {
-                win.query = text;
-                grid.currentIndex = 0;
-                grid.positionViewAtBeginning();
-            }
+            // ScriptModel may preserve the old selection until the filter has applied.
+            onTextChanged: Qt.callLater(grid.resetPosition)
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -151,6 +148,8 @@ PanelWindow {
             }
 
             Keys.onPressed: (e) => {
+                scroll.reset();
+                grid.cancelFlick();
                 const ctrl = (e.modifiers & Qt.ControlModifier) !== 0;
                 switch (e.key) {
                 case Qt.Key_Escape:
@@ -192,11 +191,31 @@ PanelWindow {
         cellHeight: win.cellH
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        model: win.apps
+        model: ScriptModel { values: win.apps }
+        reuseItems: true
+        // Prepare the next screenful of icons before it scrolls into view.
+        cacheBuffer: Math.max(win.cellH, Math.ceil(height * 1.5))
         delegate: AppTile {}
+
+        function resetPosition() {
+            scroll.reset();
+            cancelFlick();
+            forceLayout();
+            currentIndex = count ? 0 : -1;
+            positionViewAtBeginning();
+        }
+
+        // A hidden window has no render pass to lay out its first page.
+        Component.onCompleted: Qt.callLater(grid.resetPosition)
     }
 
-    WheelScroll { anchors.fill: grid; view: grid }
+    WheelScroll {
+        id: scroll
+        anchors.fill: grid
+        view: grid
+        smoothScroll: true
+        enabled: win.visible && !win.menuEntry && !win.dragEntry
+    }
 
     Text {
         anchors.centerIn: grid
@@ -353,6 +372,7 @@ PanelWindow {
         id: tile
         required property var modelData
         required property int index
+        readonly property bool highlighted: tileMouse.containsMouse || grid.currentIndex === tile.index
         width: win.cellW
         height: win.cellH
 
@@ -360,12 +380,13 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: 4
             radius: Theme.radius * 1.4
-            color: tileMouse.containsMouse || grid.currentIndex === tile.index ? Theme.surface : "transparent"
+            color: tile.highlighted ? Theme.gridHighlight : "transparent"
             Behavior on color { ColorAnimation { duration: Theme.animFast } }
         }
 
         IconImage {
             id: icon
+            asynchronous: true
             anchors.horizontalCenter: parent.horizontalCenter
             y: 14
             implicitSize: win.iconSize
@@ -387,7 +408,7 @@ PanelWindow {
             width: parent.width - 16
             horizontalAlignment: Text.AlignHCenter
             text: tile.modelData.name
-            color: Theme.text
+            color: tile.highlighted ? Theme.textStrong : Theme.text
             font.family: Theme.font
             font.pixelSize: Theme.fontSize - 1
             wrapMode: Text.Wrap
@@ -400,7 +421,7 @@ PanelWindow {
             anchors.fill: parent
             entry: tile.modelData
             onActivated: win.launch(tile.modelData)
-            onContainsMouseChanged: if (containsMouse && !win.dragEntry) grid.currentIndex = tile.index
+            onPositionChanged: if (!win.dragEntry) grid.currentIndex = tile.index
         }
     }
 

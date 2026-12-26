@@ -30,11 +30,9 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     readonly property var apps: {
-        const entries = {};
-        for (const e of DesktopEntries.applications.values) entries[e.id] = e;
         const out = {};
         for (const id of Apps.pinned)
-            if (entries[id]) out[id] = { entry: entries[id], windows: [] };
+            if (Apps.entries[id]) out[id] = { entry: Apps.entries[id], windows: [] };
         for (const t of ShellState.liveToplevels()) {
             const e = Apps.entryFor(t);
             const key = e ? e.id : (Apps.appClass(t) || t.address);
@@ -49,7 +47,7 @@ PanelWindow {
     property bool revealed: false
     readonly property bool shown: !autoHide || revealed || menu.visible || dragKey !== ""
 
-    Timer { id: showDelay; interval: 150; onTriggered: dock.revealed = true }
+    Timer { id: showDelay; interval: 80; onTriggered: dock.revealed = true }
     Timer { id: hideDelay; interval: 100; onTriggered: { dock.revealed = false; dock.previewCell = null; } }
 
     function isActive(t) { return !!(t && t.wayland && t.wayland.activated); }
@@ -107,7 +105,7 @@ PanelWindow {
 
     Timer {
         id: previewDelay
-        interval: 400
+        interval: 250
         onTriggered: if (dock.hoverCell && dock.hoverCell.running && !menu.visible && dock.dragKey === "") dock.previewCell = dock.hoverCell
     }
     Timer {

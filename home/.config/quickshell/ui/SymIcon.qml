@@ -1,4 +1,5 @@
 import QtQuick
+import QtCore
 import Qt5Compat.GraphicalEffects
 import Quickshell
 import qs
@@ -13,37 +14,28 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    readonly property var candidates: {
-        if (!name) return [];
-        const out = [
-            "file:///usr/share/icons/Adwaita/symbolic/status/" + name + "-symbolic.svg",
-            "file:///usr/share/icons/Adwaita/symbolic/devices/" + name + "-symbolic.svg",
-            "file:///usr/share/icons/Adwaita/symbolic/actions/" + name + "-symbolic.svg",
-            "file:///usr/share/icons/Adwaita/symbolic/ui/" + name + "-symbolic.svg"
-        ];
-        for (const n of [name + "-symbolic", name]) {
-            const p = Quickshell.iconPath(n, true);
-            if (p) out.push(p);
-        }
-        return out;
+    readonly property string icon: {
+        if (!name) return "";
+        // Breeze can resolve every battery level to the same opaque circle.
+        // Prefer the exact symbolic SVG before allowing theme name fallback.
+        const folders = { "selection-mode": "actions", "media-playback-stop": "actions",
+                          "focus-windows": "ui", "video-display": "devices" };
+        const folder = folders[name] || "status";
+        const svg = StandardPaths.locate(StandardPaths.GenericDataLocation,
+            "icons/Adwaita/symbolic/" + folder + "/" + name + "-symbolic.svg");
+        return svg.toString() || Quickshell.iconPath(name + "-symbolic", true)
+                              || Quickshell.iconPath(name, true);
     }
-    property int idx: 0
-    onCandidatesChanged: idx = 0
 
     Image {
         id: img
         anchors.fill: parent
-        source: root.idx < root.candidates.length ? root.candidates[root.idx] : ""
+        source: root.icon
         sourceSize.width: root.size * 2
         sourceSize.height: root.size * 2
         fillMode: Image.PreserveAspectFit
         smooth: true
         visible: false
-        onStatusChanged: {
-            if (status !== Image.Error) return;
-            if (root.idx >= root.candidates.length - 1) return;
-            Qt.callLater(() => { if (img.status === Image.Error) root.idx++; });
-        }
     }
 
     ColorOverlay {

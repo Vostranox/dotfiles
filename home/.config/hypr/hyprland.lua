@@ -87,6 +87,18 @@ hl.env("XMODIFIERS", "@im=fcitx")
 local GAPS_IN, GAPS_OUT = 12, 26
 local BAR_GAP, DOCK_GAP  = 2 * GAPS_IN, 2 * GAPS_IN
 
+-- Quickshell sends Theme.qml's palette on startup and after either config reloads.
+function shellColors(active, inactive, shadow)
+    hl.config({
+        general = { col = {
+            active_border = { colors = { active } },
+            inactive_border = inactive,
+        } },
+        decoration = { shadow = { color = shadow } },
+    })
+    return hl.dsp.no_op()
+end
+
 function shellGaps(bar, dock)
     hl.config({ general = { gaps_out = {
         top    = bar and BAR_GAP or GAPS_OUT,
@@ -103,11 +115,6 @@ hl.config({
         gaps_out = GAPS_OUT,
 
         border_size = 1,
-
-        col = {
-            active_border   = { colors = {"#95a99f" } },
-            inactive_border = "#282828",
-        },
 
         resize_on_border = false,
 
@@ -127,7 +134,6 @@ hl.config({
             enabled      = true,
             range        = 4,
             render_power = 3,
-            color        = 0xee1a1a1a,
         },
 
         blur = {
@@ -148,6 +154,7 @@ hl.curve("easeInOutCubic", { type = "bezier", points = { {0.65, 0.05}, {0.36, 1}
 hl.curve("linear",         { type = "bezier", points = { {0, 0},       {1, 1}       } })
 hl.curve("almostLinear",   { type = "bezier", points = { {0.5, 0.5},   {0.75, 1}    } })
 hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1}     } })
+hl.curve("workspaceSlide", { type = "bezier", points = { {0.25, 0.75}, {0.25, 1}    } })
 
 hl.curve("easy",           { type = "spring", mass = 1, stiffness = 238.1191, dampening = 24.21279333 })
 
@@ -160,15 +167,28 @@ hl.animation({ leaf = "fadeIn",           enabled = true, speed = 1.73, bezier =
 hl.animation({ leaf = "fadeOut",          enabled = true, speed = 1.46, bezier = "almostLinear" })
 hl.animation({ leaf = "fade",             enabled = true, speed = 3.03, bezier = "quick" })
 hl.animation({ leaf = "layers",           enabled = true, speed = 3.81, bezier = "easeOutQuint" })
-hl.animation({ leaf = "layersIn",         enabled = true, speed = 4,    bezier = "easeOutQuint", style = "fade" })
-hl.animation({ leaf = "layersOut",        enabled = true, speed = 1.5,  bezier = "linear",       style = "fade" })
+hl.animation({ leaf = "layersIn",         enabled = true, speed = 2,    bezier = "easeOutQuint", style = "fade" })
+hl.animation({ leaf = "layersOut",        enabled = true, speed = 1.4,  bezier = "linear",       style = "fade" })
 hl.animation({ leaf = "fadeLayersIn",     enabled = true, speed = 1.79, bezier = "almostLinear" })
 hl.animation({ leaf = "fadeLayersOut",    enabled = true, speed = 1.39, bezier = "almostLinear" })
-hl.animation({ leaf = "workspaces",       enabled = true, speed = 1.94, bezier = "almostLinear", style = "slide" })
-hl.animation({ leaf = "workspacesIn",     enabled = true, speed = 1.21, bezier = "almostLinear", style = "slide" })
-hl.animation({ leaf = "workspacesOut",    enabled = true, speed = 1.94, bezier = "almostLinear", style = "slide" })
+-- Inherit the same curve and duration on both sides of a swipe.
+local function workspaceAnimation(style)
+    hl.animation({ leaf = "workspaces", enabled = true, speed = 2.2, bezier = "workspaceSlide", style = style })
+end
+workspaceAnimation("slide")
 hl.animation({ leaf = "zoomFactor",       enabled = true, speed = 7,    bezier = "quick" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2.5,  bezier = "easeOutQuint", style = "slidefadevert -100%" })
+
+-- The slide distance is sampled when switching. Restore it in the same Lua
+-- call so a selection from Overview never changes the next normal swipe.
+function overviewFocus(desktop)
+    local focus = hl.dsp.focus({ workspace = desktop })
+    workspaceAnimation("slide 0%")
+    local ok, err = pcall(hl.dispatch, focus)
+    workspaceAnimation("slide")
+    if not ok then error(err) end
+    return hl.dsp.no_op()
+end
 
 local smartGaps = {
     hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0 }),
@@ -251,6 +271,7 @@ hl.config({
 })
 
 if LAPTOP then
+    local swipeDistance, swipeCancelRatio = 350, 0.35
     hl.config({
         input = { touchpad = {
             natural_scroll = true,
@@ -258,65 +279,42 @@ if LAPTOP then
         }},
 
         gestures = {
-            workspace_swipe_distance     = 400,
-            workspace_swipe_cancel_ratio = 0.3,
+            workspace_swipe_distance                 = swipeDistance,
+            workspace_swipe_cancel_ratio             = swipeCancelRatio,
+            workspace_swipe_direction_lock_threshold = 15,
+            workspace_swipe_create_new               = false,
         },
     })
 
-    local SWIPE_SCALE    = 1.0
-    local OVERVIEW_SCALE = 1.6
-    local OVERVIEW_STEP  = 110
-    local overviewAccum  = 0
+    -- Match the normal workspace swipe threshold, one desktop per gesture.
+    -- Lua receives raw deltas, so swiping left advances to the next desktop.
+    local OVERVIEW_STEP = swipeDistance * swipeCancelRatio
+    local overviewAccum = 0
+    local overviewSwipe = {
+        start = function() overviewAccum = 0 end,
+        update = function(e)
+            if not overviewAccum then return end
+            overviewAccum = overviewAccum - e.delta.x
+            if math.abs(overviewAccum) < OVERVIEW_STEP then return end
+            hl.dispatch(hl.dsp.event("overviewstep," .. (overviewAccum > 0 and 1 or -1)))
+            overviewAccum = nil
+        end,
+    }
 
-    local function stepOverview(n)
-        hl.dispatch(hl.dsp.exec_cmd("qs ipc call shell overviewStep " .. n))
-    end
-
-    local function bindWorkspaceSwipe()
-        hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace", scale = SWIPE_SCALE })
-    end
-
-    local function bindOverviewSwipe()
-        hl.gesture({
-            fingers   = 3,
-            direction = "horizontal",
-            scale     = OVERVIEW_SCALE,
-            action    = {
-                start  = function() overviewAccum = 0 end,
-                update = function(e)
-                    overviewAccum = overviewAccum + ((e.delta and e.delta.x) or 0)
-                    while overviewAccum >= OVERVIEW_STEP do
-                        overviewAccum = overviewAccum - OVERVIEW_STEP
-                        stepOverview(1)
-                    end
-                    while overviewAccum <= -OVERVIEW_STEP do
-                        overviewAccum = overviewAccum + OVERVIEW_STEP
-                        stepOverview(-1)
-                    end
-                end,
-            },
-        })
-    end
-
-    bindWorkspaceSwipe()
-
-    -- removeGesture matches on scale, so each unset must name the scale the
-    -- gesture it removes was bound with.
+    local inOverview = false
+    hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
     swapOverviewGestures = function(on)
-        if on then
-            hl.gesture({ fingers = 3, direction = "horizontal", action = "unset", scale = SWIPE_SCALE })
-            bindOverviewSwipe()
-        else
-            hl.gesture({ fingers = 3, direction = "horizontal", action = "unset", scale = OVERVIEW_SCALE })
-            bindWorkspaceSwipe()
-        end
+        if on == inOverview then return end
+        hl.gesture({ fingers = 3, direction = "horizontal", action = "unset" })
+        hl.gesture({ fingers = 3, direction = "horizontal", action = on and overviewSwipe or "workspace" })
+        inOverview = on
     end
 
     hl.gesture({
         fingers   = 3,
         direction = "up",
         action    = function()
-            hl.dispatch(hl.dsp.exec_cmd("qs ipc call shell overview"))
+            hl.dispatch(hl.dsp.event("qs-overview"))
         end,
     })
 
@@ -324,7 +322,7 @@ if LAPTOP then
         fingers   = 3,
         direction = "down",
         action    = function()
-            hl.dispatch(hl.dsp.exec_cmd("qs ipc call shell close"))
+            hl.dispatch(hl.dsp.event("qs-overview-down"))
         end,
     })
 
@@ -332,7 +330,7 @@ if LAPTOP then
         fingers   = 4,
         direction = "up",
         action    = function()
-            hl.dispatch(hl.dsp.exec_cmd("qs ipc call shell apps"))
+            hl.dispatch(hl.dsp.event("qs-apps"))
         end,
     })
 
@@ -340,7 +338,7 @@ if LAPTOP then
         fingers   = 4,
         direction = "down",
         action    = function()
-            hl.dispatch(hl.dsp.exec_cmd("qs ipc call shell close"))
+            hl.dispatch(hl.dsp.event("qs-close"))
         end,
     })
 end
@@ -430,12 +428,18 @@ hl.bind("SHIFT + Print", hl.dsp.exec_cmd(
 ---- QUICKSHELL ---
 -------------------
 
-hl.bind(mainMod .. " + C",         hl.dsp.exec_cmd("qs ipc call shell launcher"))
+hl.layer_rule({
+    name = "instant-launchers",
+    match = { namespace = "^qs-(launcher|apps)$" },
+    no_anim = true,
+})
+
+hl.bind(mainMod .. " + C",         hl.dsp.event("qs-launcher"))
 hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("qs ipc call shell control"))
 hl.bind(mainMod .. " + D",         hl.dsp.exec_cmd("qs ipc call shell bar"))
 hl.bind(mainMod .. " + SHIFT + D", hl.dsp.exec_cmd("qs ipc call shell dock"))
 hl.bind(mainMod .. " + B",         hl.dsp.exec_cmd("qs ipc call shell notifications"))
-hl.bind(mainMod .. " + U",         hl.dsp.exec_cmd("qs ipc call shell overview"))
+hl.bind(mainMod .. " + U",         hl.dsp.event("qs-overview"))
 hl.bind(mainMod .. " + O",         hl.dsp.workspace.toggle_special("quake"))
 
 hl.bind(mainMod .. " + escape", hl.dsp.exec_cmd("fcitx5-remote -t"))

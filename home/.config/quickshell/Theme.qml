@@ -1,19 +1,12 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-Singleton {
-    readonly property color bg:        "#181818"
-    readonly property color bgAlt:     "#141414"
-    readonly property color surface:   "#282828"
-    readonly property color surfaceHi: "#353a39"
-    readonly property color text:      "#c8c8d5"
-    readonly property color textDim:   "#8a8a95"
-    readonly property color accent:    "#95a99f"
-    readonly property color accent2:   "#96a6c8"
-    readonly property color urgent:    "#e45457"
-    readonly property color warn:      "#e5a458"
-    readonly property color border:    "#3e3b3c"
+import Quickshell.Io
+import qs.themes as Themes
 
+// Choose Themes.GruberDark (default) or Themes.SolarizedDark.
+// For a custom palette, copy either file to themes/MyColors.qml and use Themes.MyColors.
+Themes.GruberDark {
     readonly property string font:     "JetBrainsMono Nerd Font"
 
     readonly property int fontSize:    13
@@ -23,7 +16,7 @@ Singleton {
     readonly property int gap:         12
     readonly property int barSpace:    gap + barHeight   // what the bar takes from the top of the screen
 
-    readonly property real scrollSpeed: 2.5     // touchpad scrolling in the launcher and app grid
+    readonly property real scrollSpeed: 1.65    // touchpad pixel deltas inside shell panels
 
     readonly property real dockScale:    0.9    // 1.0 = 40px icons; spacing and previews follow
     readonly property bool dockAutoHide: true   // false: always shown, windows keep clear of it like the bar
@@ -43,4 +36,14 @@ Singleton {
 
     readonly property int animFast:    120
     readonly property int animNormal:  200
+
+    // Some editors replace Theme.qml on save. A normal reload destroys this
+    // timer before it fires, so only missed saves need an explicit reload.
+    FileView {
+        path: Quickshell.shellPath("Theme.qml")
+        preload: false
+        watchChanges: true
+        onFileChanged: reloadFallback.restart()
+    }
+    Timer { id: reloadFallback; interval: 500; onTriggered: Quickshell.reload(false) }
 }

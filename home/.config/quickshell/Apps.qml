@@ -6,6 +6,12 @@ import Quickshell.Io
 Singleton {
     id: root
 
+    readonly property var entries: {
+        const byId = Object.create(null);
+        for (const e of DesktopEntries.applications.values) byId[e.id] = e;
+        return byId;
+    }
+
     function appClass(t) {
         if (!t) return "";
         const o = t.lastIpcObject;

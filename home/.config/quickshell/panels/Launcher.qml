@@ -23,16 +23,33 @@ PanelWindow {
     property int selected: 0
 
     property var pathBins: []
+    Timer { id: cacheFresh; interval: 60000 }
     Process {
         id: scanPath
         command: ["sh", "-c",
             "IFS=:; for d in $PATH; do [ -d \"$d\" ] && find -L \"$d\" -maxdepth 1 -type f -executable -printf '%f\\n' 2>/dev/null; done | sort -u"]
         stdout: StdioCollector {
-            onStreamFinished: win.pathBins = text.split("\n").filter(x => x.length > 0)
+            onStreamFinished: {
+                win.pathBins = text.split("\n").filter(Boolean).map(name => ({
+                    name, lower: name.toLowerCase(), bin: "$path/" + name.toLowerCase()
+                }));
+                cacheFresh.restart();
+            }
         }
     }
 
-    readonly property var allApps: DesktopEntries.applications
+    readonly property var desktopIndex: {
+        const items = [];
+        const seen = new Set();
+        for (const entry of DesktopEntries.applications.values) {
+            if (entry.noDisplay) continue;
+            const bin = win.binPath(entry);
+            if (bin) seen.add(bin.split("/").pop());
+            items.push({ entry, name: entry.name || "", lower: (entry.name || "").toLowerCase(),
+                         bin: bin.toLowerCase(), comment: (entry.comment || "").toLowerCase() });
+        }
+        return { items, seen };
+    }
 
     function subseqIndex(hay, needle) {
         let i = 0;
@@ -50,14 +67,11 @@ PanelWindow {
     }
 
     function matchScore(entry, tokens) {
-        const n = (entry.name || "").toLowerCase();
-        const b = (win.binPath(entry) || "").toLowerCase();
-        const c = (entry.comment || "").toLowerCase();
         let total = 0;
         for (const t of tokens) {
-            const sn = win.tokenScore(n, t);
-            const sb = win.tokenScore(b, t);
-            const sc = win.tokenScore(c, t);
+            const sn = win.tokenScore(entry.lower, t);
+            const sb = win.tokenScore(entry.bin, t);
+            const sc = win.tokenScore(entry.comment, t);
             const best = Math.min(sn < 0 ? 9999 : sn,
                                   sb < 0 ? 9999 : sb + 5,
                                   sc < 0 ? 9999 : sc + 25);
@@ -68,37 +82,37 @@ PanelWindow {
     }
 
     readonly property var results: {
+        if (!win.visible) return [];
         const q = input.text.trim().toLowerCase();
         const tokens = q === "" ? [] : q.split(/\s+/).filter(t => t.length > 0);
         const scored = [];
-        const seen = {};
-        const vals = allApps ? allApps.values : [];
-
-        for (const a of vals) {
-            if (a.noDisplay) continue;
-            const bin = win.binPath(a);
-            if (bin) seen[bin.split("/").pop()] = true;
-            if (tokens.length === 0) { scored.push({ e: a, s: 0 }); continue; }
+        for (const a of win.desktopIndex.items) {
             const sc = win.matchScore(a, tokens);
             if (sc >= 0) scored.push({ e: a, s: sc });
         }
 
         if (tokens.length > 0) {
             for (const b of win.pathBins) {
-                if (seen[b]) continue;
-                const entry = { isBin: true, id: b, name: b, icon: "application-x-executable",
-                                command: [b], execString: b, comment: "" };
-                const sc = win.matchScore(entry, tokens);
-                if (sc >= 0) scored.push({ e: entry, s: sc + 100 });
+                if (win.desktopIndex.seen.has(b.name)) continue;
+                const sc = win.matchScore(b, tokens);
+                if (sc >= 0) scored.push({ e: b, s: sc + 100 });
             }
         }
 
         scored.sort((x, y) => x.s !== y.s ? x.s - y.s
                                           : (x.e.name || "").localeCompare(y.e.name || ""));
-        return scored.slice(0, 40).map(x => x.e);
+        return scored.slice(0, 40).map(({ e }) => e.entry || ({
+            isBin: true, id: e.name, name: e.name, icon: "application-x-executable", command: [e.name]
+        }));
     }
 
-    onVisibleChanged: if (visible) { input.text = ""; selected = 0; scanPath.running = true; input.forceActiveFocus(); }
+    onVisibleChanged: {
+        if (!visible) return;
+        input.text = "";
+        selected = 0;
+        if (!cacheFresh.running) scanPath.running = true;
+        input.forceActiveFocus();
+    }
     onResultsChanged: selected = 0
 
     function binPath(a) {
@@ -127,7 +141,6 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         readonly property int topInset: ShellState.barVisible ? Theme.barSpace : 0
         y: topInset + Math.round((parent.height - topInset) * 0.18)
-        Behavior on y { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutQuint } }
         width: 620
         readonly property int inputHeight: 42
         readonly property int rowHeight: 52
@@ -163,6 +176,7 @@ PanelWindow {
                     font.pixelSize: Theme.fontSize + 3
                     selectByMouse: true
                     selectionColor: Theme.accent
+                    selectedTextColor: Theme.bg
                     clip: true
 
                     Keys.onPressed: (e) => {
@@ -226,7 +240,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: modelData.name || modelData.id
-                                color: index === win.selected ? Theme.text : Theme.textDim
+                                color: index === win.selected ? Theme.textStrong : Theme.launcherText
                                 font.family: Theme.font
                                 font.pixelSize: Theme.fontSize + 1
                                 elide: Text.ElideRight
@@ -234,7 +248,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: win.binPath(modelData)
-                                color: Theme.textDim
+                                color: index === win.selected ? Theme.launcherText : Theme.textDim
                                 font.family: Theme.font
                                 font.pixelSize: Theme.fontSize - 3
                                 elide: Text.ElideMiddle
