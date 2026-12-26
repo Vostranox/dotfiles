@@ -45,6 +45,13 @@ PanelWindow {
 
     property string page: ShellState.controlPage
     property var pskFor: null
+    readonly property var wifiNetworks: {
+        if (win.page !== "wifi" || !Networking.wifiEnabled || !win.wifiDev?.networks) return [];
+        const networks = win.wifiDev.networks.values.slice();
+        return networks.sort((a, b) => (b.signalStrength || 0) - (a.signalStrength || 0));
+    }
+    onWifiNetworksChanged: if (win.pskFor && !win.wifiNetworks.includes(win.pskFor)) win.pskFor = null
+    onPskForChanged: if (!win.pskFor && win.visible) keys.forceActiveFocus()
 
     Process { id: proc }
     function run(cmd) { proc.command = ["sh", "-c", cmd]; proc.running = true; ShellState.close(); }
@@ -192,68 +199,54 @@ PanelWindow {
             Rectangle { visible: win.page !== ""; Layout.fillWidth: true; height: 1; color: Theme.surface }
 
             Repeater {
-                model: {
-                    if (win.page !== "wifi" || !Networking.wifiEnabled) return null;
-                    if (!win.wifiDev || !win.wifiDev.networks) return null;
-                    const n = win.wifiDev.networks.values.slice();
-                    n.sort((a, b) => (b.signalStrength || 0) - (a.signalStrength || 0));
-                    return n;
-                }
-                delegate: ColumnLayout {
+                // Keep the editor with its network when a scan reorders the list.
+                model: ScriptModel { values: win.wifiNetworks }
+                delegate: Rectangle {
+                    id: network
                     required property var modelData
                     Layout.fillWidth: true
-                    spacing: 0
+                    implicitHeight: networkRow.height + (editor.active ? editor.height + Theme.pad : 0)
+                    radius: Theme.radius * 1.4
+                    color: editor.active ? Theme.surface : "transparent"
 
                     Row {
+                        id: networkRow
+                        width: parent.width
+                        Binding on color { when: editor.active; value: "transparent" }
                         label: "   " + (modelData.name || "(hidden)")
                         detail: (modelData.connected ? "connected  " : (modelData.known ? "saved  " : ""))
                               + Math.round((modelData.signalStrength || 0) * 100) + "%"
-                        highlight: modelData.connected
+                        highlight: modelData.connected || editor.active
                         onClicked: {
-                            if (modelData.connected) { modelData.disconnect(); return; }
-                            if (modelData.known || !modelData.security) modelData.connect();
-                            else win.pskFor = (win.pskFor === modelData) ? null : modelData;
+                            if (!modelData.connected && !modelData.known && modelData.security) {
+                                win.pskFor = editor.active ? null : modelData;
+                                return;
+                            }
+                            win.pskFor = null;
+                            if (modelData.connected) modelData.disconnect();
+                            else modelData.connect();
                         }
                     }
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: Theme.pad * 2
-                        Layout.rightMargin: Theme.pad
-                        implicitHeight: 34
-                        radius: Theme.radius
-                        color: Theme.surface
-                        visible: win.pskFor === modelData
-                        TextInput {
-                            id: psk
-                            anchors.fill: parent
-                            anchors.leftMargin: Theme.pad
-                            anchors.rightMargin: Theme.pad
-                            verticalAlignment: TextInput.AlignVCenter
-                            echoMode: TextInput.Password
-                            color: Theme.text
-                            selectionColor: Theme.accent
-                            selectedTextColor: Theme.bg
-                            font.family: Theme.font; font.pixelSize: Theme.fontSize
-                            onVisibleChanged: if (visible) { text = ""; forceActiveFocus(); }
-                            Keys.onPressed: (e) => {
-                                if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
-                                    modelData.connectWithPsk(text); win.pskFor = null; e.accepted = true;
-                                } else if (e.key === Qt.Key_Escape) { win.pskFor = null; e.accepted = true; }
+                    Loader {
+                        id: editor
+                        anchors {
+                            top: networkRow.bottom; left: parent.left; right: parent.right
+                            leftMargin: Theme.gap; rightMargin: Theme.gap
+                        }
+                        active: win.pskFor !== null && win.pskFor === network.modelData
+                        onLoaded: forceActiveFocus()
+                        sourceComponent: WifiPassword {
+                            onSubmitted: password => {
+                                network.modelData.connectWithPsk(password);
+                                win.pskFor = null;
                             }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: psk.text === ""
-                                text: "password, Enter to connect"
-                                color: Theme.textDim
-                                font.family: Theme.font; font.pixelSize: Theme.fontSize - 1
-                            }
+                            onCanceled: win.pskFor = null
                         }
                     }
                 }
             }
             Text {
-                visible: win.page === "wifi" && Networking.wifiEnabled
-                      && (!win.wifiDev || !win.wifiDev.networks || win.wifiDev.networks.values.length === 0)
+                visible: win.page === "wifi" && Networking.wifiEnabled && !win.wifiNetworks.length
                 Layout.fillWidth: true
                 Layout.margins: Theme.pad
                 text: "scanning…"

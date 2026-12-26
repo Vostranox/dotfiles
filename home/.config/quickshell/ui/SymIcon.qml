@@ -19,6 +19,7 @@ Item {
         // Breeze can resolve every battery level to the same opaque circle.
         // Prefer the exact symbolic SVG before allowing theme name fallback.
         const folders = { "selection-mode": "actions", "media-playback-stop": "actions",
+                          "view-reveal": "actions", "view-conceal": "actions",
                           "focus-windows": "ui", "video-display": "devices" };
         const folder = folders[name] || "status";
         const svg = StandardPaths.locate(StandardPaths.GenericDataLocation,
