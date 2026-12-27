@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -45,13 +46,28 @@ PanelWindow {
 
     property string page: ShellState.controlPage
     property var pskFor: null
+    readonly property bool wifiOpen: win.visible && win.page === "wifi" && Networking.wifiEnabled
+    readonly property bool wifiAvailable: Networking.wifiHardwareEnabled && !!win.wifiDev
     readonly property var wifiNetworks: {
-        if (win.page !== "wifi" || !Networking.wifiEnabled || !win.wifiDev?.networks) return [];
+        if (!win.wifiOpen || !win.wifiAvailable || !win.wifiDev.networks) return [];
         const networks = win.wifiDev.networks.values.slice();
         return networks.sort((a, b) => (b.signalStrength || 0) - (a.signalStrength || 0));
     }
     onWifiNetworksChanged: if (win.pskFor && !win.wifiNetworks.includes(win.pskFor)) win.pskFor = null
     onPskForChanged: if (!win.pskFor && win.visible) keys.forceActiveFocus()
+
+    Binding {
+        target: win.wifiDev
+        property: "scannerEnabled"
+        when: win.wifiOpen && win.wifiAvailable
+        value: true
+    }
+
+    // The connected network can be cached. Time out the indicator only,
+    // leaving the scanner enabled so late results still appear.
+    readonly property bool waitingForWifi: win.wifiOpen && win.wifiAvailable
+                                          && !win.wifiNetworks.some(n => !n.connected)
+    Timer { id: wifiScan; running: win.waitingForWifi; interval: 12000 }
 
     Process { id: proc }
     function run(cmd) { proc.command = ["sh", "-c", cmd]; proc.running = true; ShellState.close(); }
@@ -100,7 +116,6 @@ PanelWindow {
     }
     onPageChanged: {
         win.navReset();
-        if (win.wifiDev) win.wifiDev.scannerEnabled = (win.page === "wifi") && Networking.wifiEnabled;
         const a = Bluetooth.defaultAdapter;
         if (a && a.enabled) a.discovering = (win.page === "bluetooth");
         win.pskFor = null;
@@ -173,16 +188,49 @@ PanelWindow {
                                                           : "Bluetooth")
                 highlight: true
                 onClicked: ShellState.controlPage = ""
+
+                RowLayout {
+                    anchors { right: parent.right; rightMargin: Theme.pad; verticalCenter: parent.verticalCenter }
+                    visible: win.wifiOpen && (!win.wifiAvailable || win.waitingForWifi)
+                    spacing: 8
+
+                    Shape {
+                        visible: wifiScan.running
+                        Layout.preferredWidth: 16
+                        Layout.preferredHeight: 16
+                        preferredRendererType: Shape.CurveRenderer
+                        ShapePath {
+                            strokeColor: Theme.accent
+                            strokeWidth: 2
+                            capStyle: ShapePath.RoundCap
+                            fillColor: "transparent"
+                            PathAngleArc {
+                                centerX: 8; centerY: 8
+                                radiusX: 6; radiusY: 6
+                                sweepAngle: 260
+                            }
+                        }
+                        RotationAnimator on rotation {
+                            running: wifiScan.running
+                            from: 0; to: 360; duration: 900
+                            loops: Animation.Infinite
+                        }
+                    }
+                    Text {
+                        text: !win.wifiAvailable ? "Wi-Fi unavailable"
+                            : wifiScan.running ? "Scanning…"
+                            : win.wifiNetworks.length ? "No other networks" : "No networks found"
+                        color: Theme.textDim
+                        font.family: Theme.font; font.pixelSize: Theme.fontSize - 1
+                    }
+                }
             }
             Row {
                 visible: win.page === "wifi"
                 label: "   Wi-Fi"
                 hasToggle: true
                 toggled: Networking.wifiEnabled
-                onSwitched: {
-                    Networking.wifiEnabled = !Networking.wifiEnabled;
-                    if (win.wifiDev) win.wifiDev.scannerEnabled = Networking.wifiEnabled;
-                }
+                onSwitched: Networking.wifiEnabled = !Networking.wifiEnabled
             }
             Row {
                 visible: win.page === "bluetooth"
@@ -244,14 +292,6 @@ PanelWindow {
                         }
                     }
                 }
-            }
-            Text {
-                visible: win.page === "wifi" && Networking.wifiEnabled && !win.wifiNetworks.length
-                Layout.fillWidth: true
-                Layout.margins: Theme.pad
-                text: "scanning…"
-                color: Theme.textDim
-                font.family: Theme.font; font.pixelSize: Theme.fontSize - 1
             }
 
             Repeater {
