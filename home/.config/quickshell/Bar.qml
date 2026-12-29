@@ -69,7 +69,7 @@ PanelWindow {
     Island {
         id: leftIsland
         x: bar.edge
-        implicitWidth: ws.implicitWidth + Theme.pad * 1.6
+        implicitWidth: ws.implicitWidth
         Workspaces { id: ws; anchors.centerIn: parent }
     }
 

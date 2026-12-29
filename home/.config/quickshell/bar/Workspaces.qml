@@ -5,30 +5,41 @@ import qs
 
 Item {
     id: root
-    readonly property int pitch: 14 + Theme.gap
+    readonly property int markerWidth: 14
+    readonly property int pitch: markerWidth + Theme.gap
+    readonly property int inset: Theme.gap - (pitch - current.width) / 2
     readonly property var workspaces: {
         const v = Hyprland.workspaces ? Hyprland.workspaces.values : [];
         return v.filter(w => w.id > 0).sort((a, b) => a.id - b.id);
     }
     readonly property int activeIndex: workspaces.findIndex(w => w.id === Hyprland.focusedWorkspace?.id)
-    implicitWidth: workspaces.length * pitch
+    implicitWidth: workspaces.length * pitch + 2 * inset
     implicitHeight: Theme.barHeight
+
+    component Slide: NumberAnimation {
+        duration: 220
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: [0.25, 0.75, 0.25, 1, 1, 1]
+    }
 
     Repeater {
         model: root.workspaces
         delegate: Item {
             required property var modelData
             required property int index
-            x: index * root.pitch
+            x: root.inset + index * root.pitch
             width: root.pitch
             height: root.height
 
             Rectangle {
                 anchors.centerIn: parent
-                width: 12
-                height: 6
-                radius: 3
+                anchors.horizontalCenterOffset: root.activeIndex < 0 ? 0
+                    : Math.sign(parent.index - root.activeIndex) * (current.width - width) / 2
+                width: root.markerWidth
+                height: 4
+                radius: height / 2
                 color: parent.modelData.toplevels.values.length > 0 ? Theme.textDim : Theme.emptyWorkspace
+                Behavior on anchors.horizontalCenterOffset { Slide {} }
                 Behavior on color { ColorAnimation { duration: Theme.animFast } }
             }
             MouseArea {
@@ -40,19 +51,14 @@ Item {
     }
 
     Rectangle {
+        id: current
         visible: root.activeIndex >= 0
-        x: Math.max(0, root.activeIndex) * root.pitch
+        x: Theme.gap + Math.max(0, root.activeIndex) * root.pitch
         anchors.verticalCenter: parent.verticalCenter
-        width: root.pitch
+        width: 24
         height: 6
-        radius: 3
+        radius: height / 2
         color: Theme.accent
-        Behavior on x {
-            NumberAnimation {
-                duration: 220
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: [0.25, 0.75, 0.25, 1, 1, 1]
-            }
-        }
+        Behavior on x { Slide {} }
     }
 }

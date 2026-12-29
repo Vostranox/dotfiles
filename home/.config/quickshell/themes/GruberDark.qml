@@ -20,7 +20,7 @@ Singleton {
     readonly property color inactiveBorder: surface
     readonly property color shadow:         "#ee1a1a1a"
 
-    readonly property color emptyWorkspace: surface
+    readonly property color emptyWorkspace: "#515157"
     readonly property color launcherText:   textDim
     readonly property color gridBackground: bg.alpha(0.9)
     readonly property color gridHighlight:  surface

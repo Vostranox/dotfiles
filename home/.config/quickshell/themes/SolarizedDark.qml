@@ -20,7 +20,7 @@ Singleton {
     readonly property color inactiveBorder: border
     readonly property color shadow:         Qt.darker(bg, 2).alpha(0.93)
 
-    readonly property color emptyWorkspace: border
+    readonly property color emptyWorkspace: "#426069"
     readonly property color launcherText:   text
     readonly property color gridBackground: bg.alpha(0.95)
     readonly property color gridHighlight:  surfaceHi
