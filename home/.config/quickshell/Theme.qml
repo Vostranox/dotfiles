@@ -4,8 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.themes as Themes
 
-// Choose Themes.GruberDark (default) or Themes.SolarizedDark.
-// For a custom palette, copy either file to themes/MyColors.qml and use Themes.MyColors.
+// The theme command switches this palette.
 Themes.GruberDark {
     readonly property string font:     "JetBrainsMono Nerd Font"
 

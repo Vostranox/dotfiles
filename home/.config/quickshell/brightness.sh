@@ -53,19 +53,22 @@ BEGIN {
     if (op == "set") {
         p = arg / 100
         if (p < 1/n) p = 1/n
-        if (p > 1) p = 1
-    } else {
-        # snap off-grid values (slider, idle dim) onto the grid in the step direction
-        x = cur * n
-        if (op == "up") k = int(x + 0.25) + 1
-        else { y = x - 0.25; k = int(y) + (y > int(y)) - 1 }
-        if (k < 0) k = 0
-        if (k > n) k = n
-        p = k / n
-        if ((p - cur) * (op == "up" ? 1 : -1) <= 0) exit
+        r = toraw(p)
+        if (r != raw) print r
+        exit
     }
-    r = toraw(p)
-    if (r != raw) print r
+    # Snap to the next step in the requested direction.
+    x = cur * n
+    step = op == "up" ? 1 : -1
+    if (step > 0) k = int(x + 0.25) + 1
+    else { y = x - 0.25; k = int(y) + (y > int(y)) - 1 }
+    if (k < 0) k = 0
+    if (k > n) k = n
+    # Skip steps that round to the current brightness.
+    for (; k >= 0 && k <= n; k += step) {
+        r = toraw(k / n)
+        if ((r - raw) * step > 0) { print r; exit }
+    }
 }')
 
 if [ "$1" = get ]; then echo "$out"

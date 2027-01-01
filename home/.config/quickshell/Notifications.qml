@@ -123,6 +123,12 @@ Singleton {
         root.unreadCritical = 0;
     }
     function alert(key, summary, body, icon, critical) {
+        // Recurring alerts reuse their key.
+        delete root.deadline[key];
+        if (root.acked[key]) {
+            delete root.acked[key];
+            root.persistAcked();
+        }
         root.localAlerts = root.localAlerts.filter(a => a.key !== key).concat([{
             key: key, summary: summary, body: body, appName: "System",
             icon: icon, image: "", critical: critical, notif: null

@@ -1,0 +1,17 @@
+theme "gruber-material-dark"
+simplified_ui true
+scrollback_editor "ned"
+
+bars_hidden_on_start "all"
+pane_frames false
+hidden_bars_notification false
+mode_hints_when_bars_hidden true
+show_startup_tips false
+show_release_notes false
+show_setup_screen false
+
+keybinds preset="unlock-first" unlock="Alt m" {
+    locked clear-defaults=true {
+        bind "Alt m" { SwitchToMode "Normal"; }
+    }
+}

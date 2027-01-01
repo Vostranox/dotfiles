@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+case "$*" in
+    gruber)
+        name=gruber-material-dark intense=gruber-material-dark-intense
+        shell=GruberDark panel=shell text='#c8c8d5' bg='#181818' ;;
+    solarized)
+        name=solarized-dark-minimal intense=solarized-dark-minimal
+        shell=SolarizedDark panel=shell-solarized text='#93a1a1' bg='#002b36' ;;
+    *) echo 'Usage: theme {gruber|solarized}' >&2; exit 2 ;;
+esac
+
+config=${XDG_CONFIG_HOME:-"$HOME/.config"}
+ghostty=ghostty/auto/theme.ghostty
+[[ -f $config/$ghostty ]] || ghostty=ghostty/config.ghostty
+
+# Validate all settings before replacing files atomically.
+edit() {
+    local file="$config/$1" args=()
+    [[ -f $file ]] || return 0
+    found=yes
+    [[ -L $file ]] && file=$(realpath "$file")
+    shift
+    while (( $# )); do
+        if [[ $pass == check && $(grep -Ec "$1" "$file") != 1 ]]; then
+            echo "Expected one match for $1 in $file" >&2
+            exit 1
+        fi
+        args+=(-e "s@$1@$2@")
+        shift 2
+    done
+    [[ $pass == write ]] || return 0
+    tmp=$(mktemp "$file.XXXXXXXX")
+    trap 'rm -f "$tmp"' EXIT
+    cp -p "$file" "$tmp"
+    sed -E "${args[@]}" "$file" > "$tmp"
+    if cmp -s "$file" "$tmp"; then rm -f "$tmp"; else mv -f "$tmp" "$file"; fi
+    trap - EXIT
+}
+
+found=no
+for pass in check write; do
+    edit "$ghostty" '^(theme[[:blank:]]*=[[:blank:]]*).+' "\1$name"
+    edit zellij/config.kdl '^(theme[[:blank:]]+)"[^"]+"' "\1\"$name\""
+    edit ned/init.lua '^(ned\.opt\.ui\.theme[[:blank:]]*=[[:blank:]]*)"[^"]+"' "\1\"$name\""
+    edit nvim/theme '^[[:alnum:]_.-]+$' "$intense"
+    edit starship.toml "^(palette[[:blank:]]*=[[:blank:]]*)'[^']+'" "\1'$name'"
+    edit bat/config '^--theme="[^"]+"' "--theme=\"$intense\""
+    edit delta/config '^([[:blank:]]*features[[:blank:]]*=[[:blank:]]*)[[:alnum:]_.-]+' "\1$intense"
+    edit quickshell/Theme.qml '^Themes\.[[:alnum:]_]+' "Themes.$shell"
+    edit fcitx5/conf/classicui.conf \
+        '^Theme="[^"]+"' "Theme=\"$panel\"" \
+        '^DarkTheme="[^"]+"' "DarkTheme=\"$panel\"" \
+        '^TrayTextColor="[^"]+"' "TrayTextColor=\"$text\"" \
+        '^TrayOutlineColor="[^"]+"' "TrayOutlineColor=\"$bg\""
+    [[ $found == yes ]] || { echo "No supported configs in $config" >&2; exit 1; }
+done
+
+# Zellij and Quickshell reload automatically.
+if [[ -f $config/$ghostty ]] && pgrep -ix -u "$UID" ghostty >/dev/null; then
+    if [[ $OSTYPE == darwin* ]]; then
+        osascript -e 'tell application "Ghostty" to perform action "reload_config" on terminal 1' ||
+            echo 'Reload Ghostty with Cmd+Shift+comma.' >&2
+    else
+        busctl --user --auto-start=no call com.mitchellh.ghostty /com/mitchellh/ghostty \
+            org.gtk.Actions Activate 'sava{sv}' reload-config 0 0 2>/dev/null ||
+            echo 'Reload Ghostty with Ctrl+Shift+comma.' >&2
+    fi
+fi
+if [[ -f $config/ned/init.lua ]] && ned ping &>/dev/null; then
+    ned call command.run '{"name":"settings.reload"}' >/dev/null || echo 'Run settings.reload in Ned.' >&2
+fi
+if [[ -f $config/fcitx5/conf/classicui.conf ]] && fcitx5-remote --check &>/dev/null; then
+    fcitx5-remote --check -r || echo 'Could not reload Fcitx5.' >&2
+fi
+echo "$name"

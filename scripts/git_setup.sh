@@ -4,9 +4,10 @@ set -euo pipefail
 git config --global user.name "$1"
 git config --global user.email "$2"
 git config --global init.defaultBranch main
+git config --global core.editor 'ned --wait'
 
 DELTA_CFG="$HOME/.config/delta/config"
-if [[ -f "$DELTA_CFG" ]] && ! git config --global --get-all include.path | grep -Fxq "$DELTA_CFG"; then
+if [[ -f "$DELTA_CFG" ]] && ! git config --global --fixed-value --get-all include.path "$DELTA_CFG" >/dev/null; then
     git config --global --add include.path "$DELTA_CFG"
 fi
 

@@ -19,6 +19,27 @@
     plus-emph-style = bold "#87bc61" "#2d3a2f"
     whitespace-error-style = "#e45457" reverse
     syntax-theme = gruber-material-dark-intense
+[delta "solarized-dark-minimal"]
+    dark = true
+    blame-palette = "#002b36 #073642 #1b444e #2f525b #436068"
+    commit-decoration-style = "#586e75" bold box ul
+    file-decoration-style = "#586e75" bold
+    hunk-header-decoration-style = "#586e75" box ul
+    file-style = "#93a1a1" bold
+    hunk-header-file-style = "#93a1a1" bold
+    hunk-header-line-number-style = "#586e75" bold
+    hunk-header-style = file line-number syntax
+    line-numbers-left-style = "#586e75"
+    line-numbers-right-style = "#586e75"
+    line-numbers-zero-style = "#436068"
+    line-numbers-minus-style = "#dc322f" bold
+    line-numbers-plus-style = "#859900" bold
+    minus-style = "#dc322f" "#002b36"
+    minus-emph-style = bold "#dc322f" "#292b34"
+    plus-style = "#859900" "#002b36"
+    plus-emph-style = bold "#859900" "#183f2b"
+    whitespace-error-style = "#dc322f" reverse
+    syntax-theme = solarized-dark-minimal
 [core]
     pager = delta
 [interactive]

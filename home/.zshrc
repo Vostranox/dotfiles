@@ -11,12 +11,14 @@ autoload -Uz compinit && compinit
 alias ls='eza -alg --color=always --group-directories-first'
 alias ..='cd ..'
 alias n='ned'
-alias e='emacsclient -n'
-alias tx='tmux new -As dev'
 alias vi='nvim'
-if ! command -v hx >/dev/null 2>&1 && command -v helix >/dev/null 2>&1; then
-    alias hx='helix'
-fi
+alias j='zellij attach -c dev'
+
+cdn() {
+    local dir
+    dir=$(ned pwd) || return
+    builtin cd -- "$dir"
+}
 
 bindkey -e
 

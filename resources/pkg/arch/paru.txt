@@ -26,7 +26,6 @@ cpupower
 ddcutil
 digikam
 dotnet-sdk
-emacs
 exfatprogs
 exiftool
 eza
@@ -36,7 +35,6 @@ fcitx5-configtool
 fcitx5-gtk
 fcitx5-mozc
 fcitx5-qt
-fish
 fzf
 gdb
 ghc-static
@@ -48,8 +46,6 @@ grim
 gthumb
 gvfs
 gvfs-afc
-haskell-language-server
-helix
 htop
 hypridle
 hyprland
@@ -107,7 +103,6 @@ steam
 telegram-desktop
 thunar
 thunderbird
-tmux
 tree
 tree-sitter-cli
 ttf-jetbrains-mono-nerd
@@ -126,6 +121,7 @@ xorg-server
 xorg-xdpyinfo
 xorg-xrandr
 xsettingsd
+zellij
 zen-browser-bin
 zig
 zls

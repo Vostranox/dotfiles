@@ -106,9 +106,18 @@ PanelWindow {
              : "Performance";
     }
 
-    KeyNav { id: nav; container: col }
+    KeyNav {
+        id: nav
+        container: col
+        onIndexChanged: flick.currentRow = current()
+    }
 
-    function navReset() { nav.reset(); }
+    function navReset() {
+        nav.reset();
+        flick.currentRow = null;
+        flick.cancelFlick();
+        flick.contentY = 0;
+    }
 
     onVisibleChanged: {
         if (visible) { keys.forceActiveFocus(); win.navReset(); }
@@ -166,7 +175,7 @@ PanelWindow {
         }
         Behavior on anchors.topMargin { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutQuint } }
         width: 380
-        height: col.implicitHeight + Theme.pad * 2
+        height: Math.min(col.implicitHeight + Theme.pad * 2, win.height - anchors.topMargin - Theme.gap)
         radius: Theme.radius * 1.6
         color: Theme.bg
         border.color: Theme.border
@@ -175,9 +184,39 @@ PanelWindow {
 
         MouseArea { anchors.fill: parent }
 
+        Flickable {
+            id: flick
+            anchors.fill: parent
+            anchors.margins: Theme.pad
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            flickableDirection: Flickable.VerticalFlick
+            contentWidth: width
+            contentHeight: col.implicitHeight
+
+            property Item currentRow
+            function reveal() {
+                if (!currentRow || height <= 0) return;
+                cancelFlick();
+                const y = currentRow.mapToItem(col, 0, 0).y;
+                if (y < contentY) contentY = y;
+                else if (y + currentRow.height > contentY + height)
+                    contentY = y + currentRow.height - height;
+            }
+            onCurrentRowChanged: reveal()
+            onHeightChanged: reveal()
+            Connections {
+                target: flick.currentRow
+                function onYChanged() { flick.reveal(); }
+                function onHeightChanged() { flick.reveal(); }
+            }
+        }
+        WheelScroll { anchors.fill: flick; view: flick }
+
         ColumnLayout {
             id: col
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.pad }
+            parent: flick.contentItem
+            width: flick.width
             spacing: Theme.gap
 
             Row {
@@ -282,7 +321,11 @@ PanelWindow {
                             leftMargin: Theme.gap; rightMargin: Theme.gap
                         }
                         active: win.pskFor !== null && win.pskFor === network.modelData
-                        onLoaded: forceActiveFocus()
+                        onLoaded: {
+                            forceActiveFocus();
+                            // Keep the expanding network row in view.
+                            flick.currentRow = network;
+                        }
                         sourceComponent: WifiPassword {
                             onSubmitted: password => {
                                 network.modelData.connectWithPsk(password);

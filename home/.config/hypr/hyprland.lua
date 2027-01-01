@@ -36,10 +36,14 @@ local LAPTOP  = chassisSaysLaptop() or hasSystemBattery()
 local PROFILE = LAPTOP and "laptop" or "desktop"
 
 local function startHypridle()
-    hl.exec_cmd(string.format("sh -c 'pkill -x hypridle; exec hypridle -c \"%s/.config/hypr/hypridle-%s.conf\"'", HOME, PROFILE))
+    hl.exec_cmd(string.format(
+        [[sh -c 'pkill -x -u "$(id -u)" hypridle; exec hypridle -c "$HOME/.config/hypr/hypridle-%s.conf"']], PROFILE))
 end
 
-hl.on("config.reloaded", startHypridle)
+hl.on("config.reloaded", function()
+    -- Validation also triggers this event, without a monitor.
+    if hl.get_active_monitor() then startHypridle() end
+end)
 
 -------------------
 ---- AUTOSTART ----
@@ -57,17 +61,15 @@ hl.on("hyprland.start", function ()
   startHypridle()
   hl.exec_cmd("hyprpaper")
   hl.exec_cmd("qs --no-duplicate --daemonize")
-  hl.exec_cmd("xdg-desktop-portal-hyprland")
   hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
   hl.exec_cmd("hyprctl setcursor Breeze_Light 30")
   hl.exec_cmd("fcitx5 -d --replace")
 
-  hl.exec_cmd("emacs",          { workspace = "1 silent" })
-  hl.exec_cmd("ghostty",        { workspace = "2 silent" })
-  hl.exec_cmd("zen-browser",    { workspace = "3 silent" })
-  hl.exec_cmd("signal-desktop", { workspace = "4 silent" })
-  hl.exec_cmd("Telegram",       { workspace = "4 silent" })
-  hl.exec_cmd("thunderbird",    { workspace = "4 silent" })
+  hl.exec_cmd("ned",            { workspace = "1 silent" })
+  hl.exec_cmd("zen-browser",    { workspace = "2 silent" })
+  hl.exec_cmd("signal-desktop", { workspace = "3 silent" })
+  hl.exec_cmd("Telegram",       { workspace = "3 silent" })
+  hl.exec_cmd("thunderbird",    { workspace = "3 silent" })
 end)
 
 -------------------------------
@@ -440,7 +442,23 @@ hl.bind(mainMod .. " + D",         hl.dsp.exec_cmd("qs ipc call shell bar"))
 hl.bind(mainMod .. " + SHIFT + D", hl.dsp.exec_cmd("qs ipc call shell dock"))
 hl.bind(mainMod .. " + B",         hl.dsp.exec_cmd("qs ipc call shell notifications"))
 hl.bind(mainMod .. " + U",         hl.dsp.event("qs-overview"))
-hl.bind(mainMod .. " + O",         hl.dsp.workspace.toggle_special("quake"))
+
+-- A silent workspace can leave focus on the window underneath.
+local function focusQuake()
+    local workspace = hl.get_active_special_workspace()
+    if not workspace or workspace.name ~= "special:quake" then return end
+    for _, window in ipairs(hl.get_workspace_windows(workspace)) do
+        if window.class == "com.local.quake" and window.mapped and not window.hidden then
+            if not window.active then hl.dispatch(hl.dsp.focus({ window = window })) end
+            return
+        end
+    end
+end
+
+hl.bind(mainMod .. " + O", function()
+    hl.dispatch(hl.dsp.workspace.toggle_special("quake"))
+    focusQuake()
+end)
 
 hl.bind(mainMod .. " + escape", hl.dsp.exec_cmd("fcitx5-remote -t"))
 
@@ -496,15 +514,9 @@ hl.workspace_rule({
     workspace = "special:quake",
     gaps_out = 0,
     float_gaps = 0,
+    on_created_empty =
+        "ned -c --class com.local.quake --name quake --set frame.title=quake --set frame.opacity=70 --set font.size=9 --set frame.padding_balance=true --set frame.maximized=false --terminal"
 })
-
-hl.on("workspace.created", function (workspace)
-    if workspace.name ~= "special:quake" or not workspace.is_empty then return end
-    hl.exec_cmd(
-        "ghostty --class=com.local.quake --gtk-single-instance=false --window-decoration=none --background-opacity=0.7 --window-padding-balance=true",
-        { workspace = workspace.name .. " silent" }
-    )
-end)
 
 hl.window_rule({
     name = "quake-terminal",
@@ -517,14 +529,18 @@ hl.window_rule({
     animation = "slide top",
 })
 
-hl.on("window.open", function (window)
+-- Position Quake after Hyprland reserves space for the bar.
+hl.on("window.open", function(window)
     if window.class ~= "com.local.quake" then return end
+    local monitor = window.monitor or {}
     hl.dispatch(hl.dsp.window.move({
         window = window,
-        x = 0,
-        y = 0,
+        x = monitor.x or 0,
+        y = monitor.y or 0,
         relative = false,
     }))
+    -- The first window can open after the workspace is hidden.
+    hl.timer(focusQuake, { timeout = 1, type = "oneshot" })
 end)
 
 hl.window_rule({

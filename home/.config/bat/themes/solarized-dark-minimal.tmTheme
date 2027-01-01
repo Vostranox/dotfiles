@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Solarized palette by Ethan Schoonover (2011, MIT), with Ned’s Solarized Dark Minimal syntax colors. -->
+<plist version="1.0">
+  <dict>
+    <key>name</key>
+    <string>solarized-dark-minimal</string>
+    <key>settings</key>
+    <array>
+      <dict>
+        <key>settings</key>
+        <dict>
+          <key>background</key><string>#002b36</string>
+          <key>foreground</key><string>#839496</string>
+          <key>caret</key><string>#93a1a1</string>
+          <key>selection</key><string>#073642</string>
+          <key>selectionForeground</key><string>#93a1a1</string>
+          <key>lineHighlight</key><string>#073642</string>
+          <key>findHighlight</key><string>#586e75</string>
+          <key>findHighlightForeground</key><string>#839496</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Comment</string>
+        <key>scope</key><string>comment, punctuation.definition.comment</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#586e75</string>
+          <key>fontStyle</key><string>italic</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Keyword</string>
+        <key>scope</key><string>keyword, keyword.control, storage.modifier, storage.type.struct, storage.type.function</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#859900</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Storage Type</string>
+        <key>scope</key><string>storage.type</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#2aa198</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Built-in</string>
+        <key>scope</key><string>support.function.builtin, variable.language</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#b58900</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Function</string>
+        <key>scope</key><string>entity.name.function, support.function, meta.function-call</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#839496</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Strings and escapes</string>
+        <key>scope</key><string>string, punctuation.definition.string, constant.character.escape, punctuation.section.embedded</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#2aa198</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Constants</string>
+        <key>scope</key><string>constant.numeric, constant.language, constant.other, support.constant</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#2aa198</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Type</string>
+        <key>scope</key><string>entity.name.type, entity.name.class, entity.name.struct, support.type, support.class</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#2aa198</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Variables and properties</string>
+        <key>scope</key><string>variable, support.variable, meta.definition.variable, variable.other.property, variable.other.object.property, variable.other.member</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#839496</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Operators and punctuation</string>
+        <key>scope</key><string>keyword.operator, punctuation, meta.brace, meta.bracket, meta.delimiter</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#839496</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Preprocessor</string>
+        <key>scope</key><string>keyword.control.import, keyword.control.export, keyword.preprocessor, punctuation.definition.preprocessor</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#b58900</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Diff Added</string>
+        <key>scope</key><string>markup.inserted, markup.inserted.git_gutter</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#859900</string>
+          <key>background</key><string>#183f2b</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Diff Deleted</string>
+        <key>scope</key><string>markup.deleted, markup.deleted.git_gutter</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#dc322f</string>
+          <key>background</key><string>#292b34</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Diff Changed</string>
+        <key>scope</key><string>markup.changed, markup.changed.git_gutter</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#b58900</string>
+          <key>background</key><string>#213c2b</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Diff Untracked</string>
+        <key>scope</key><string>markup.untracked.git_gutter</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#b58900</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Diff Ignored</string>
+        <key>scope</key><string>markup.ignored.git_gutter</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#436068</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Error</string>
+        <key>scope</key><string>invalid, invalid.illegal</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#dc322f</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Warning</string>
+        <key>scope</key><string>invalid.deprecated</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#b58900</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Markup Bold</string>
+        <key>scope</key><string>markup.bold</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#839496</string>
+          <key>fontStyle</key><string>bold</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Markup Italic</string>
+        <key>scope</key><string>markup.italic</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#839496</string>
+          <key>fontStyle</key><string>italic</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Markup Heading</string>
+        <key>scope</key><string>markup.heading</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#2aa198</string>
+          <key>fontStyle</key><string>bold</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Markup Link</string>
+        <key>scope</key><string>markup.underline.link</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#268bd2</string>
+          <key>fontStyle</key><string>underline</string>
+        </dict>
+      </dict>
+      <dict><key>name</key><string>Markup Code</string>
+        <key>scope</key><string>markup.raw, markup.inline.raw</string>
+        <key>settings</key><dict>
+          <key>foreground</key><string>#2aa198</string>
+          <key>background</key><string>#073642</string>
+        </dict>
+      </dict>
+    </array>
+    <key>uuid</key><string>solarized-dark-minimal</string>
+  </dict>
+</plist>

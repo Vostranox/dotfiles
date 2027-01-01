@@ -12,16 +12,16 @@ format = """
 palette = 'gruber-material-dark'
 
 [palettes.gruber-material-dark]
-color_fg0 = '#c8c8d5'
-color_bg1 = '#181818'
-color_bg3 = '#282828'
-color_blue = '#95a99f'
-color_aqua = '#96a6c8'
 color_green = '#95a99f'
-color_orange = '#9e95c7'
 color_purple = '#9e95c7'
 color_red = '#e45457'
 color_yellow = '#f0ca54'
+
+[palettes.solarized-dark-minimal]
+color_green = '#2aa198'
+color_purple = '#6c71c4'
+color_red = '#dc322f'
+color_yellow = '#b58900'
 
 [character]
 success_symbol = '[[λ](fg:color_green) ❯](bold fg:color_green)'

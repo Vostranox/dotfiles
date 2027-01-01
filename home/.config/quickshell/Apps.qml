@@ -69,9 +69,9 @@ Singleton {
         return Quickshell.iconPath(e.icon, true);
     }
 
-    function launch(e) {
+    function launch(e, newWindow = false) {
         if (!e) return;
-        const cmd = Array.from(e.command);
+        const cmd = newWindow && e.id === "ned" ? ["ned", "-c"] : Array.from(e.command);
         Quickshell.execDetached(e.runInTerminal ? [Quickshell.env("TERMINAL") || "ghostty", "-e"].concat(cmd) : cmd);
     }
 
@@ -90,12 +90,25 @@ Singleton {
         path: Quickshell.statePath("dock.json")
         watchChanges: true
         onFileChanged: reload()
-        onAdapterUpdated: writeAdapter()
-        onLoadFailed: (err) => { if (err === FileViewError.FileNotFound) Qt.callLater(() => writeAdapter()); }
+        onLoaded: Qt.callLater(() => {
+            if (pins.version >= 1) return;
+            // Migrate only the original default pins.
+            const p = pins.pinned;
+            if (p.length === 3 && p[0] === "emacs" && p[1] === "com.mitchellh.ghostty" && p[2] === "zen")
+                pins.pinned = ["ned", p[1], p[2]];
+            pins.version = 1;
+        })
+        onAdapterUpdated: Qt.callLater(writeAdapter)
+        onLoadFailed: (err) => {
+            if (err !== FileViewError.FileNotFound) return;
+            pins.version = 1;
+            Qt.callLater(writeAdapter);
+        }
 
         JsonAdapter {
             id: pins
-            property list<string> pinned: ["emacs", "com.mitchellh.ghostty", "zen"]
+            property int version: 0
+            property list<string> pinned: ["ned", "com.mitchellh.ghostty", "zen"]
         }
     }
 }

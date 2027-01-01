@@ -1,102 +1,102 @@
 colourful: false
 
 filekinds:
-  normal: {foreground: "#c8c8d5", is_bold: false}
-  directory: {foreground: "#96a6c8", is_bold: false}
-  symlink: {foreground: "#c8c8d5", is_bold: false}
-  pipe: {foreground: "#c8c8d5", is_bold: false}
-  block_device: {foreground: "#c8c8d5", is_bold: false}
-  char_device: {foreground: "#c8c8d5", is_bold: false}
-  socket: {foreground: "#c8c8d5", is_bold: false}
-  special: {foreground: "#c8c8d5", is_bold: false}
-  executable: {foreground: "#c8c8d5", is_bold: false}
-  mount_point: {foreground: "#c8c8d5", is_bold: false}
+  normal: &normal {foreground: default, is_bold: false}
+  directory: {foreground: blue, is_bold: false}
+  symlink: *normal
+  pipe: *normal
+  block_device: *normal
+  char_device: *normal
+  socket: *normal
+  special: *normal
+  executable: *normal
+  mount_point: *normal
 
 perms:
-  user_read: {foreground: "#c8c8d5", is_bold: false}
-  user_write: {foreground: "#c8c8d5", is_bold: false}
-  user_execute_file: {foreground: "#c8c8d5", is_bold: false}
-  user_execute_other: {foreground: "#c8c8d5", is_bold: false}
-  group_read: {foreground: "#c8c8d5", is_bold: false}
-  group_write: {foreground: "#c8c8d5", is_bold: false}
-  group_execute: {foreground: "#c8c8d5", is_bold: false}
-  other_read: {foreground: "#c8c8d5", is_bold: false}
-  other_write: {foreground: "#c8c8d5", is_bold: false}
-  other_execute: {foreground: "#c8c8d5", is_bold: false}
-  special_user_file: {foreground: "#c8c8d5", is_bold: false}
-  special_other: {foreground: "#c8c8d5", is_bold: false}
-  attribute: {foreground: "#c8c8d5", is_bold: false}
+  user_read: *normal
+  user_write: *normal
+  user_execute_file: *normal
+  user_execute_other: *normal
+  group_read: *normal
+  group_write: *normal
+  group_execute: *normal
+  other_read: *normal
+  other_write: *normal
+  other_execute: *normal
+  special_user_file: *normal
+  special_other: *normal
+  attribute: *normal
 
 size:
-  major: {foreground: "#c8c8d5", is_bold: false}
-  minor: {foreground: "#c8c8d5", is_bold: false}
-  number_byte: {foreground: "#c8c8d5", is_bold: false}
-  number_kilo: {foreground: "#c8c8d5", is_bold: false}
-  number_mega: {foreground: "#c8c8d5", is_bold: false}
-  number_giga: {foreground: "#c8c8d5", is_bold: false}
-  number_huge: {foreground: "#c8c8d5", is_bold: false}
-  unit_byte: {foreground: "#c8c8d5", is_bold: false}
-  unit_kilo: {foreground: "#c8c8d5", is_bold: false}
-  unit_mega: {foreground: "#c8c8d5", is_bold: false}
-  unit_giga: {foreground: "#c8c8d5", is_bold: false}
-  unit_huge: {foreground: "#c8c8d5", is_bold: false}
+  major: *normal
+  minor: *normal
+  number_byte: *normal
+  number_kilo: *normal
+  number_mega: *normal
+  number_giga: *normal
+  number_huge: *normal
+  unit_byte: *normal
+  unit_kilo: *normal
+  unit_mega: *normal
+  unit_giga: *normal
+  unit_huge: *normal
 
 users:
-  user_you:    {foreground: "#c8c8d5", is_bold: false}
-  user_root:   {foreground: "#c8c8d5", is_bold: false}
-  user_other:  {foreground: "#c8c8d5", is_bold: false}
-  group_yours: {foreground: "#c8c8d5", is_bold: false}
-  group_other: {foreground: "#c8c8d5", is_bold: false}
-  group_root:  {foreground: "#c8c8d5", is_bold: false}
+  user_you:    *normal
+  user_root:   *normal
+  user_other:  *normal
+  group_yours: *normal
+  group_other: *normal
+  group_root:  *normal
 
 links:
-  normal: {foreground: "#c8c8d5", is_bold: false}
-  multi_link_file: {foreground: "#c8c8d5", is_bold: false}
+  normal: *normal
+  multi_link_file: *normal
 
 git:
-  new: {foreground: "#c8c8d5", is_bold: false}
-  modified: {foreground: "#c8c8d5", is_bold: false}
-  deleted: {foreground: "#c8c8d5", is_bold: false}
-  renamed: {foreground: "#c8c8d5", is_bold: false}
-  typechange: {foreground: "#c8c8d5", is_bold: false}
-  ignored: {foreground: "#c8c8d5", is_bold: false}
-  conflicted: {foreground: "#c8c8d5", is_bold: false}
+  new: *normal
+  modified: *normal
+  deleted: *normal
+  renamed: *normal
+  typechange: *normal
+  ignored: *normal
+  conflicted: *normal
 
 git_repo:
-  branch_main: {foreground: "#c8c8d5", is_bold: false}
-  branch_other: {foreground: "#c8c8d5", is_bold: false}
-  git_clean: {foreground: "#c8c8d5", is_bold: false}
-  git_dirty: {foreground: "#c8c8d5", is_bold: false}
+  branch_main: *normal
+  branch_other: *normal
+  git_clean: *normal
+  git_dirty: *normal
 
 security_context:
-  colon: {foreground: "#c8c8d5", is_bold: false}
-  user: {foreground: "#c8c8d5", is_bold: false}
-  role: {foreground: "#c8c8d5", is_bold: false}
-  typ: {foreground: "#c8c8d5", is_bold: false}
-  range: {foreground: "#c8c8d5", is_bold: false}
+  colon: *normal
+  user: *normal
+  role: *normal
+  typ: *normal
+  range: *normal
 
 file_type:
-  image: {foreground: "#c8c8d5", is_bold: false}
-  video: {foreground: "#c8c8d5", is_bold: false}
-  music: {foreground: "#c8c8d5", is_bold: false}
-  lossless: {foreground: "#c8c8d5", is_bold: false}
-  crypto: {foreground: "#c8c8d5", is_bold: false}
-  document: {foreground: "#c8c8d5", is_bold: false}
-  compressed: {foreground: "#c8c8d5", is_bold: false}
-  temp: {foreground: "#c8c8d5", is_bold: false}
-  compiled: {foreground: "#c8c8d5", is_bold: false}
-  build: {foreground: "#c8c8d5", is_bold: false}
-  source: {foreground: "#c8c8d5", is_bold: false}
+  image: *normal
+  video: *normal
+  music: *normal
+  lossless: *normal
+  crypto: *normal
+  document: *normal
+  compressed: *normal
+  temp: *normal
+  compiled: *normal
+  build: *normal
+  source: *normal
 
-punctuation: {foreground: "#c8c8d5", is_bold: false}
-date: {foreground: "#c8c8d5", is_bold: false}
-inode: {foreground: "#c8c8d5", is_bold: false}
-blocks: {foreground: "#c8c8d5", is_bold: false}
-header: {foreground: "#c8c8d5", is_bold: false}
-octal: {foreground: "#c8c8d5", is_bold: false}
-flags: {foreground: "#c8c8d5", is_bold: false}
+punctuation: *normal
+date: *normal
+inode: *normal
+blocks: *normal
+header: *normal
+octal: *normal
+flags: *normal
 
-symlink_path: {foreground: "#c8c8d5", is_bold: false}
-control_char: {foreground: "#c8c8d5", is_bold: false}
-broken_symlink: {foreground: "#e45457", is_bold: false}
-broken_path_overlay: {foreground: "#e45457", is_bold: false}
+symlink_path: *normal
+control_char: *normal
+broken_symlink: {foreground: red, is_bold: false}
+broken_path_overlay: {foreground: red, is_bold: false}

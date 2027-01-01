@@ -56,7 +56,7 @@ PanelWindow {
         if (!cell || !cell.app.entry) return;
         cell.launchBase = cell.windows.length;
         cell.launching = true;
-        Apps.launch(cell.app.entry);
+        Apps.launch(cell.app.entry, cell.launchBase > 0);
     }
 
     function activate(cell) {
@@ -137,7 +137,9 @@ PanelWindow {
     function endDrag(commit) {
         const cell = dock.dragCell, from = dock.dragFrom, to = dock.dragTo;
         dock.settling = true;
-        if (commit && to !== from) Apps.movePin(dock.dragKey, to);
+        // Missing apps still occupy saved slots.
+        const target = Apps.pinned.indexOf(dock.pinnedKeys[to]);
+        if (commit && from >= 0 && to !== from && target >= 0) Apps.movePin(dock.dragKey, target);
         if (cell) cell.settleFrom(dock.dragDx - (commit ? to - from : 0) * dock.pitch);
         dock.dragKey = "";
         dock.dragCell = null;
